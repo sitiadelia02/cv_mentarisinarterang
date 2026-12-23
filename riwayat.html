@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Pesanan Saya — CV. Mentari Sinar Terang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./riwayat.css">
+</head>
+<body>
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="Beranda CV. Mentari Sinar Terang">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </span>
+        <span class="brand-name">CV. Mentari Sinar Terang</span>
+      </a>
+
+      <form class="nav-search" id="navSearchForm" role="search">
+        <input
+          type="search"
+          id="navSearchInput"
+          placeholder="Cari produk, kategori, atau kebutuhan custom..."
+          aria-label="Cari produk pengadaan"
+          autocomplete="off"
+        >
+        <button type="submit" class="search-submit" aria-label="Cari">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M21 21l-4.3-4.3"></path>
+          </svg>
+        </button>
+      </form>
+
+      <div class="nav-actions">
+        <a href="troli.html" class="nav-cart-btn" data-auth-only aria-label="Buka troli belanja">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="cart-badge" id="cartBadge">0</span>
+        </a>
+
+        <a href="riwayat.html" class="nav-link-btn is-current" id="btnRiwayat" data-auth-only aria-current="page">
+          Pesanan Saya
+        </a>
+
+        <div class="nav-user-pill" data-auth-only>
+          <span class="nav-user-avatar" id="navUserAvatar" aria-hidden="true">U</span>
+          <span class="nav-user-name" id="navUserName"></span>
+        </div>
+
+        <button type="button" class="nav-logout-btn" id="btnLogout" data-auth-only>
+          Keluar
+        </button>
+
+        <a href="login.html?next=riwayat" class="btn-masuk" id="btnGoogleLogin" data-guest-only>
+          Masuk
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1>Riwayat Pesanan Saya</h1>
+        </div>
+        <p class="page-subtitle">Pantau status pengadaan, tanggapan negosiasi, dan cetak dokumen resmi</p>
+      </div>
+
+      <!-- Pemberitahuan umum (sukses / error / belum login) -->
+      <div class="status-banner" id="pageFeedback" role="status" aria-live="polite" hidden></div>
+
+      <!-- Tab Filter Status -->
+      <section class="filter-bar" aria-label="Filter status pesanan">
+        <div class="filter-tabs" id="statusTabs" role="tablist">
+          <button type="button" class="tab-pill is-active" data-status="Semua" role="tab" aria-selected="true">Semua</button>
+          <button type="button" class="tab-pill" data-status="Menunggu" role="tab" aria-selected="false">Menunggu</button>
+          <button type="button" class="tab-pill" data-status="Negosiasi" role="tab" aria-selected="false">Negosiasi</button>
+          <button type="button" class="tab-pill" data-status="Diproses" role="tab" aria-selected="false">Diproses</button>
+          <button type="button" class="tab-pill" data-status="Dikirim" role="tab" aria-selected="false">Dikirim</button>
+          <button type="button" class="tab-pill" data-status="Selesai" role="tab" aria-selected="false">Selesai</button>
+          <button type="button" class="tab-pill" data-status="Ditolak" role="tab" aria-selected="false">Ditolak</button>
+        </div>
+      </section>
+
+      <!-- State Loading -->
+      <div class="state-card" id="loadingState" hidden>
+        <p>Memuat daftar pesanan Anda...</p>
+      </div>
+
+      <!-- Daftar Kartu Pesanan (diisi otomatis oleh riwayat.js) -->
+      <section class="orders-list" id="ordersList" aria-label="Daftar pesanan"></section>
+
+      <!-- State Kosong -->
+      <div class="state-card empty-card" id="emptyState">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </div>
+        <h2 id="emptyTitle">Belum ada pesanan</h2>
+        <p id="emptyDesc">Pesanan atau pengajuan negosiasi yang Anda kirim dari halaman troli akan otomatis tampil di sini.</p>
+        <div class="empty-actions">
+          <a href="index.html#katalog" class="btn-solid-blue" id="emptyPrimaryCta">Lihat Katalog Produk</a>
+          <button type="button" class="btn-outline-blue" id="btnResetStatus" hidden>Tampilkan Semua Pesanan</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL DETAIL PESANAN -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
+    <div class="modal-card modal-detail">
+      <button type="button" class="modal-close" data-close-modal="detailModal" aria-label="Tutup detail pesanan">&times;</button>
+      <div class="modal-head">
+        <div>
+          <p class="modal-kicker">Rincian Pengadaan</p>
+          <h2 id="detailModalTitle">Detail Pesanan</h2>
+        </div>
+        <span class="status-pill" id="detailStatusBadge"></span>
+      </div>
+
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CETAK DOKUMEN (SURAT PESANAN & BAST) -->
+  <div class="modal-backdrop" id="printModal" role="dialog" aria-modal="true" aria-labelledby="printModalTitle" hidden>
+    <div class="modal-card modal-print">
+      <div class="print-toolbar no-print">
+        <h2 id="printModalTitle">Pratinjau Dokumen</h2>
+        <div class="print-toolbar-actions">
+          <button type="button" class="btn-amber" id="btnTriggerPrint">Cetak / Simpan PDF</button>
+          <button type="button" class="btn-neutral" data-close-modal="printModal">Tutup</button>
+        </div>
+      </div>
+
+      <div class="doc-paper" id="printDocContent"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>CV. Mentari Sinar Terang</h4>
+          <p>Mitra pengadaan barang custom, mebel sekolah, seragam, ATK, dan elektronik untuk sekolah, instansi pemerintah, dan perusahaan.</p>
+          <p class="footer-address">[Ganti dengan alamat lengkap CV. Mentari Sinar Terang]</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Jam Operasional</h4>
+          <p>Senin &ndash; Jumat: 08.00 &ndash; 17.00 WIB</p>
+          <p>Sabtu: 08.00 &ndash; 13.00 WIB</p>
+        </div>
+
+        <div class="footer-col footer-cta">
+          <h4>Layanan B2B &amp; Instansi</h4>
+          <a
+            href="https://wa.me/6285258736839?text=Halo%20Admin%20CV.%20Mentari%20Sinar%20Terang%2C%20saya%20ingin%20menanyakan%20status%20pesanan."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-wa-footer"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+            <span>Tanya Admin: 085258736839</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 CV. Mentari Sinar Terang</span>
+        <span>Mendukung Surat Pesanan &amp; BAST</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/auth-guard.ts"></script>
+  <script type="module" src="./src/riwayat.ts"></script>
+</body>
+</html>
