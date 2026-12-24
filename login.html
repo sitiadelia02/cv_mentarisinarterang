@@ -72,10 +72,10 @@
         </ul>
       </section>
 
-      <!-- Panel Kanan (Form Login) -->
+      <!-- Panel Kanan (Form Login & Daftar) -->
       <section class="login-form-panel">
-        <h2>Masuk ke Akun Anda</h2>
-        <p class="form-subtitle">
+        <h2 id="formTitle">Masuk ke Akun Anda</h2>
+        <p class="form-subtitle" id="formSubtitle">
           Gunakan akun Google atau GitHub Anda untuk melanjutkan transaksi pengadaan.
         </p>
 
@@ -99,7 +99,7 @@
         </div>
 
         <div class="divider">
-          <span>atau masuk dengan email terdaftar</span>
+          <span id="dividerText">atau masuk dengan email terdaftar</span>
         </div>
 
         <form id="emailLoginForm" class="email-form" novalidate>
@@ -135,8 +135,24 @@
             </div>
           </div>
 
+          <div class="form-field" id="confirmPasswordField" hidden>
+            <label for="confirmPassword">Konfirmasi Kata Sandi</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              name="confirmPassword"
+              placeholder="Ulangi kata sandi"
+              autocomplete="new-password"
+            >
+          </div>
+
           <button type="submit" class="btn-submit" id="emailSubmitBtn">Masuk</button>
         </form>
+
+        <p class="auth-switch">
+          <span id="authSwitchText">Belum punya akun?</span>
+          <button type="button" id="authSwitchBtn" class="auth-switch-btn">Buat Akun</button>
+        </p>
 
         <div class="panel-footer">
           <p class="role-note">Akses Pelanggan &amp; Admin diarahkan otomatis sesuai akun.</p>

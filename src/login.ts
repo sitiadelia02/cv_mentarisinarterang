@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 
 type OAuthProvider = "google" | "github";
 type AlertType = "error" | "info";
+type AuthMode = "login" | "signup";
 
 // === HELPER AMBIL ELEMEN ===
 function getButton(id: string): HTMLButtonElement | null {
@@ -21,16 +22,24 @@ function getForm(id: string): HTMLFormElement | null {
 }
 
 // === ELEMEN ===
+const formTitle = document.getElementById("formTitle");
+const formSubtitle = document.getElementById("formSubtitle");
+const dividerText = document.getElementById("dividerText");
 const btnGoogle = getButton("googleSignInBtn");
 const btnGithub = getButton("githubSignInBtn");
 const emailForm = getForm("emailLoginForm");
 const emailInput = getInput("loginEmail");
 const passwordInput = getInput("loginPassword");
+const confirmPasswordField = document.getElementById("confirmPasswordField");
+const confirmPasswordInput = getInput("confirmPassword");
 const togglePasswordBtn = document.getElementById("togglePasswordBtn");
 const emailSubmitBtn = getButton("emailSubmitBtn");
+const authSwitchText = document.getElementById("authSwitchText");
+const authSwitchBtn = getButton("authSwitchBtn");
 const alertBox = document.getElementById("loginAlert");
 
 let hasRedirected = false;
+let currentMode: AuthMode = "login";
 
 // Pemetaan tujuan aman agar parameter ?next= tidak bisa diarahkan ke situs luar
 const SAFE_NEXT_MAP = {
@@ -81,8 +90,60 @@ function setLoading(
     }
   });
 
+  if (authSwitchBtn) {
+    authSwitchBtn.disabled = isLoading;
+  }
+
   if (isLoading && activeButton) {
     activeButton.textContent = loadingText;
+  }
+}
+
+function setMode(mode: AuthMode): void {
+  currentMode = mode;
+  clearAlert();
+
+  const isSignup = mode === "signup";
+
+  if (formTitle) {
+    formTitle.textContent = isSignup ? "Buat Akun Baru" : "Masuk ke Akun Anda";
+  }
+  if (formSubtitle) {
+    formSubtitle.textContent = isSignup
+      ? "Daftar dengan email atau Gmail Anda untuk mulai mengajukan pengadaan."
+      : "Gunakan akun Google atau GitHub Anda untuk melanjutkan transaksi pengadaan.";
+  }
+  if (dividerText) {
+    dividerText.textContent = isSignup
+      ? "atau daftar akun baru dengan email / Gmail"
+      : "atau masuk dengan email terdaftar";
+  }
+  if (emailSubmitBtn) {
+    emailSubmitBtn.textContent = isSignup ? "Buat Akun" : "Masuk";
+  }
+  if (emailInput) {
+    emailInput.placeholder = isSignup ? "nama@gmail.com" : "nama@sekolah.sch.id";
+  }
+  if (passwordInput) {
+    passwordInput.placeholder = isSignup
+      ? "Minimal 6 karakter"
+      : "Masukkan kata sandi";
+    passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+  }
+  if (confirmPasswordField) {
+    confirmPasswordField.hidden = !isSignup;
+  }
+  if (confirmPasswordInput) {
+    confirmPasswordInput.required = isSignup;
+    if (!isSignup) confirmPasswordInput.value = "";
+  }
+  if (authSwitchText) {
+    authSwitchText.textContent = isSignup
+      ? "Sudah punya akun?"
+      : "Belum punya akun?";
+  }
+  if (authSwitchBtn) {
+    authSwitchBtn.textContent = isSignup ? "Masuk di sini" : "Buat Akun";
   }
 }
 
@@ -133,7 +194,14 @@ function translateAuthError(message: string): string {
   if (lower.includes("email not confirmed")) {
     return "Email belum dikonfirmasi. Silakan cek kotak masuk email Anda.";
   }
-  return `Gagal masuk: ${message}`;
+  if (lower.includes("user already registered")) {
+    return "Email ini sudah terdaftar. Silakan beralih ke mode Masuk.";
+  }
+  if (lower.includes("password should")) {
+    return `Kata sandi belum memenuhi syarat keamanan: ${message}`;
+  }
+  const actionLabel = currentMode === "signup" ? "Gagal mendaftar" : "Gagal masuk";
+  return `${actionLabel}: ${message}`;
 }
 
 function checkUrlAuthError(): boolean {
@@ -173,8 +241,8 @@ async function handleOAuthLogin(
   }
 }
 
-// === LOGIN EMAIL & KATA SANDI ===
-async function handleEmailLogin(event: SubmitEvent): Promise<void> {
+// === LOGIN & DAFTAR EMAIL / GMAIL ===
+async function handleEmailSubmit(event: SubmitEvent): Promise<void> {
   event.preventDefault();
   if (!emailInput || !passwordInput) return;
 
@@ -183,6 +251,69 @@ async function handleEmailLogin(event: SubmitEvent): Promise<void> {
 
   if (!email || !password) {
     showAlert("Harap isi alamat email dan kata sandi terlebih dahulu.", "info");
+    return;
+  }
+
+  if (!emailInput.checkValidity()) {
+    showAlert("Format alamat email tidak valid.", "info");
+    return;
+  }
+
+  if (currentMode === "signup") {
+    if (password.length < 6) {
+      showAlert("Kata sandi minimal 6 karakter.", "info");
+      return;
+    }
+
+    const confirmPassword = confirmPasswordInput?.value ?? "";
+    if (password !== confirmPassword) {
+      showAlert("Konfirmasi kata sandi tidak sama.", "error");
+      return;
+    }
+
+    clearAlert();
+    setLoading(true, emailSubmitBtn, "Membuat akun...");
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: getOAuthCallbackUrl(),
+      },
+    });
+
+    if (error) {
+      setLoading(false);
+      showAlert(translateAuthError(error.message));
+      return;
+    }
+
+    // Jika Confirm email di Supabase dimatikan, sesi langsung aktif
+    if (data.session && data.user) {
+      redirectByUser(data.user);
+      return;
+    }
+
+    setLoading(false);
+
+    // Saat Confirm email aktif, email yang sudah terkonfirmasi mengembalikan identities kosong
+    if (
+      data.user &&
+      Array.isArray(data.user.identities) &&
+      data.user.identities.length === 0
+    ) {
+      showAlert(
+        "Email ini kemungkinan sudah terdaftar. Silakan coba masuk atau gunakan akun Google.",
+        "info"
+      );
+      return;
+    }
+
+    showAlert(
+      "Akun berhasil dibuat. Silakan cek kotak masuk (atau folder spam) email Anda untuk klik tautan konfirmasi sebelum masuk.",
+      "info"
+    );
+    emailForm?.reset();
     return;
   }
 
@@ -212,7 +343,7 @@ async function handleEmailLogin(event: SubmitEvent): Promise<void> {
 async function initAuthWatcher(): Promise<void> {
   const hasUrlError = checkUrlAuthError();
 
-  // Dengarkan saat callback OAuth selesai menukar token
+  // Dengarkan saat callback OAuth / verifikasi email selesai menukar token
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_IN" && session) {
       window.setTimeout(async () => {
@@ -247,7 +378,13 @@ if (btnGithub) {
 }
 
 if (emailForm) {
-  emailForm.addEventListener("submit", handleEmailLogin);
+  emailForm.addEventListener("submit", handleEmailSubmit);
+}
+
+if (authSwitchBtn) {
+  authSwitchBtn.addEventListener("click", () => {
+    setMode(currentMode === "login" ? "signup" : "login");
+  });
 }
 
 if (togglePasswordBtn && passwordInput) {
