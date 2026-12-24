@@ -12,9 +12,10 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0"
   },
-  "scripts": {
-    "dev": "bun --hot index.ts",
-    "typecheck": "bunx tsc --noEmit",
-    "build": "bun build --target=bun --production --outdir=dist ./index.ts"
-  }
+"scripts": {
+  "dev": "bun --hot index.ts",
+  "typecheck": "bunx tsc --noEmit",
+  "build": "bun build --target=bun --production --env=\"PUBLIC_*\" --outdir=dist ./index.ts",
+  "start": "cd dist && NODE_ENV=production bun index.js"
+}
 }

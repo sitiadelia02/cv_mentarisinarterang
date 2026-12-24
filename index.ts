@@ -4,8 +4,13 @@ import troliPage from "./troli.html";
 import riwayatPage from "./riwayat.html";
 import adminPage from "./admin.html";
 
+const isDevelopment =
+  process.env.NODE_ENV !== "production" &&
+  process.execArgv.some((flag) => flag === "--hot" || flag === "--watch");
+
 const server = Bun.serve({
-  port: 3000,
+  hostname: "0.0.0.0",
+  port: Number(process.env.PORT) || 3000,
   routes: {
     "/": indexPage,
     "/index.html": indexPage,
@@ -14,10 +19,12 @@ const server = Bun.serve({
     "/riwayat.html": riwayatPage,
     "/admin.html": adminPage,
   },
-  development: {
-    hmr: true,
-    console: true,
-  },
+  development: isDevelopment
+    ? {
+        hmr: true,
+        console: true,
+      }
+    : false,
   fetch() {
     return new Response("Not Found", { status: 404 });
   },
